@@ -1,0 +1,2336 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>智能查词 - Smart Dictionary</title>
+    <style>
+        /* ==================== 基础样式重置 ==================== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #4A90D9;
+            --primary-dark: #3A7BC8;
+            --primary-light: #6AADE4;
+            --secondary: #7ED321;
+            --accent: #F5A623;
+            --danger: #E74C3C;
+            --bg-primary: #F8F9FA;
+            --bg-secondary: #FFFFFF;
+            --bg-card: #FFFFFF;
+            --text-primary: #2C3E50;
+            --text-secondary: #7F8C8D;
+            --text-muted: #95A5A6;
+            --border: #E8E8E8;
+            --shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+            --shadow-hover: 0 4px 20px rgba(0, 0, 0, 0.12);
+            --radius: 16px;
+            --radius-sm: 8px;
+            --transition: all 0.3s ease;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            line-height: 1.6;
+            min-height: 100vh;
+        }
+
+        /* ==================== 头部导航 ==================== */
+        .header {
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            box-shadow: 0 2px 16px rgba(74, 144, 217, 0.3);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .header-content {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 14px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 20px;
+            font-weight: 700;
+            color: white;
+        }
+
+        .logo-icon {
+            width: 36px;
+            height: 36px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 18px;
+        }
+
+        .nav-tabs {
+            display: flex;
+            gap: 6px;
+        }
+
+        .nav-tab {
+            padding: 8px 18px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: var(--transition);
+            color: rgba(255, 255, 255, 0.75);
+            user-select: none;
+        }
+
+        .nav-tab:hover {
+            background: rgba(255, 255, 255, 0.15);
+            color: white;
+        }
+
+        .nav-tab.active {
+            background: rgba(255, 255, 255, 0.25);
+            color: white;
+            font-weight: 600;
+        }
+
+        /* ==================== 主容器 ==================== */
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 24px 20px;
+        }
+
+        /* ==================== 状态栏 ==================== */
+        .status-bar {
+            background: var(--bg-card);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            padding: 20px 24px;
+            margin-bottom: 20px;
+            transition: var(--transition);
+        }
+
+        .status-bar .status-content {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+
+        .status-dot.idle { background: var(--text-muted); }
+        .status-dot.loading { background: var(--accent); animation: pulse 1.5s infinite; }
+        .status-dot.ready { background: var(--secondary); }
+        .status-dot.error { background: var(--danger); }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.5; transform: scale(0.8); }
+        }
+
+        .status-text {
+            font-size: 14px;
+            color: var(--text-secondary);
+            flex: 1;
+        }
+
+        .status-text strong {
+            color: var(--text-primary);
+        }
+
+        .status-btn {
+            padding: 8px 20px;
+            border: none;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+            color: white;
+            background: var(--primary);
+        }
+
+        .status-btn:hover {
+            background: var(--primary-dark);
+            transform: translateY(-1px);
+        }
+
+        .status-btn:disabled {
+            background: var(--text-muted);
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .status-btn.danger {
+            background: var(--danger);
+        }
+
+        .status-btn.danger:hover {
+            background: #C0392B;
+        }
+
+        /* 进度条 */
+        .progress-bar-wrapper {
+            margin-top: 14px;
+            display: none;
+        }
+
+        .progress-bar-wrapper.active {
+            display: block;
+        }
+
+        .progress-info {
+            display: flex;
+            justify-content: space-between;
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-bottom: 6px;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 6px;
+            background: var(--bg-primary);
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--primary), var(--primary-light));
+            border-radius: 3px;
+            transition: width 0.3s ease;
+            width: 0%;
+        }
+
+        /* ==================== 搜索区域 ==================== */
+        .search-section {
+            margin-bottom: 24px;
+        }
+
+        .search-box {
+            position: relative;
+            background: var(--bg-card);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            overflow: visible;
+        }
+
+        .search-input-wrapper {
+            display: flex;
+            align-items: center;
+            padding: 14px 20px;
+            gap: 12px;
+        }
+
+        .search-icon {
+            width: 22px;
+            height: 22px;
+            color: var(--text-muted);
+            flex-shrink: 0;
+        }
+
+        .search-input {
+            flex: 1;
+            border: none;
+            outline: none;
+            font-size: 17px;
+            color: var(--text-primary);
+            background: transparent;
+        }
+
+        .search-input::placeholder {
+            color: var(--text-muted);
+        }
+
+        .search-input:disabled {
+            opacity: 0.5;
+        }
+
+        .search-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .btn-icon {
+            width: 36px;
+            height: 36px;
+            border: none;
+            background: var(--bg-primary);
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: var(--transition);
+            color: var(--text-secondary);
+        }
+
+        .btn-icon:hover {
+            background: var(--primary);
+            color: white;
+            transform: scale(1.05);
+        }
+
+        .btn-icon:disabled {
+            opacity: 0.3;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .search-btn {
+            padding: 8px 22px;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 20px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .search-btn:hover {
+            background: var(--primary-dark);
+            transform: translateY(-1px);
+        }
+
+        .search-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* ==================== 搜索建议下拉 ==================== */
+        .suggestions {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            background: var(--bg-card);
+            border-radius: 0 0 var(--radius) var(--radius);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+            z-index: 50;
+            display: none;
+            max-height: 360px;
+            overflow-y: auto;
+        }
+
+        .suggestions.active {
+            display: block;
+        }
+
+        .suggestion-item {
+            padding: 12px 20px;
+            cursor: pointer;
+            transition: background 0.15s;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            border-bottom: 1px solid var(--border);
+            font-size: 15px;
+        }
+
+        .suggestion-item:last-child {
+            border-bottom: none;
+        }
+
+        .suggestion-item:hover,
+        .suggestion-item.selected {
+            background: var(--bg-primary);
+        }
+
+        .suggestion-word {
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .suggestion-brief {
+            font-size: 13px;
+            color: var(--text-muted);
+            margin-left: auto;
+            max-width: 300px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        /* ==================== 结果展示区域 ==================== */
+        .result-section {
+            display: none;
+        }
+
+        .result-section.active {
+            display: block;
+        }
+
+        /* 单词卡片 */
+        .word-card {
+            background: var(--bg-card);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            overflow: hidden;
+            margin-bottom: 20px;
+        }
+
+        .word-header {
+            padding: 24px;
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: white;
+            position: relative;
+        }
+
+        .word-title-row {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            margin-bottom: 12px;
+        }
+
+        .word-title {
+            font-size: 36px;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+        }
+
+        .word-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn-header-action {
+            width: 42px;
+            height: 42px;
+            border: none;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: var(--transition);
+            color: white;
+        }
+
+        .btn-header-action:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: scale(1.1);
+        }
+
+        .btn-header-action.favorited {
+            background: var(--accent);
+        }
+
+        .phonetic-row {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+
+        .phonetic-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 16px;
+            opacity: 0.9;
+            cursor: pointer;
+        }
+
+        .phonetic-item:hover {
+            opacity: 1;
+        }
+
+        .phonetic-label {
+            font-size: 12px;
+            opacity: 0.7;
+            margin-right: 2px;
+        }
+
+        .word-tags {
+            display: flex;
+            gap: 8px;
+            margin-top: 12px;
+            flex-wrap: wrap;
+        }
+
+        .tag {
+            padding: 4px 12px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 12px;
+            font-size: 12px;
+        }
+
+        .tag.bnc {
+            background: rgba(255, 255, 255, 0.15);
+        }
+
+        .tag.freq {
+            background: rgba(255, 255, 255, 0.15);
+        }
+
+        /* 发音切换 */
+        .pron-toggle {
+            display: flex;
+            gap: 4px;
+            margin-top: 10px;
+        }
+
+        .pron-toggle-btn {
+            padding: 4px 12px;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            border-radius: 12px;
+            background: transparent;
+            color: white;
+            font-size: 12px;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .pron-toggle-btn.active {
+            background: rgba(255, 255, 255, 0.25);
+            border-color: rgba(255, 255, 255, 0.5);
+        }
+
+        .pron-toggle-btn:hover {
+            background: rgba(255, 255, 255, 0.15);
+        }
+
+        /* 释义区域 */
+        .word-body {
+            padding: 24px;
+        }
+
+        .section-block {
+            margin-bottom: 24px;
+        }
+
+        .section-block:last-child {
+            margin-bottom: 0;
+        }
+
+        .section-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            letter-spacing: 0.5px;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .section-title::before {
+            content: '';
+            width: 4px;
+            height: 16px;
+            background: var(--primary);
+            border-radius: 2px;
+            flex-shrink: 0;
+        }
+
+        /* 释义列表 */
+        .definition-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .definition-item {
+            padding: 14px 16px;
+            background: var(--bg-primary);
+            border-radius: var(--radius-sm);
+            border-left: 3px solid var(--primary);
+        }
+
+        .definition-pos {
+            font-size: 13px;
+            color: var(--primary);
+            font-weight: 600;
+            margin-bottom: 6px;
+        }
+
+        .definition-text {
+            font-size: 15px;
+            color: var(--text-primary);
+            line-height: 1.6;
+        }
+
+        .definition-network {
+            padding: 14px 16px;
+            background: #FFF9E6;
+            border-radius: var(--radius-sm);
+            border-left: 3px solid var(--accent);
+        }
+
+        .definition-network .definition-pos {
+            color: var(--accent);
+        }
+
+        /* 词根词缀 */
+        .wordroot-card {
+            padding: 16px;
+            background: linear-gradient(135deg, #F0F4FF, #E8EEFF);
+            border-radius: var(--radius-sm);
+            margin-bottom: 12px;
+        }
+
+        .wordroot-root {
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--primary);
+            margin-bottom: 6px;
+        }
+
+        .wordroot-meaning {
+            font-size: 14px;
+            color: var(--text-secondary);
+            margin-bottom: 4px;
+        }
+
+        .wordroot-origin {
+            font-size: 13px;
+            color: var(--text-muted);
+            font-style: italic;
+        }
+
+        .wordroot-examples {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-top: 8px;
+        }
+
+        .wordroot-example-word {
+            padding: 3px 10px;
+            background: white;
+            border-radius: 10px;
+            font-size: 13px;
+            color: var(--primary);
+            cursor: pointer;
+            border: 1px solid rgba(74, 144, 217, 0.2);
+            transition: var(--transition);
+        }
+
+        .wordroot-example-word:hover {
+            background: var(--primary);
+            color: white;
+        }
+
+        /* 近义词 */
+        .resemble-card {
+            padding: 16px;
+            background: var(--bg-primary);
+            border-radius: var(--radius-sm);
+        }
+
+        .resemble-word {
+            display: inline-block;
+            padding: 4px 12px;
+            background: white;
+            border-radius: 12px;
+            font-size: 13px;
+            color: var(--text-primary);
+            cursor: pointer;
+            border: 1px solid var(--border);
+            margin: 4px;
+            transition: var(--transition);
+        }
+
+        .resemble-word:hover {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary);
+        }
+
+        /* 未找到 */
+        .not-found {
+            text-align: center;
+            padding: 60px 20px;
+        }
+
+        .not-found-icon {
+            width: 80px;
+            height: 80px;
+            margin: 0 auto 16px;
+            opacity: 0.3;
+        }
+
+        .not-found h3 {
+            font-size: 18px;
+            color: var(--text-primary);
+            margin-bottom: 8px;
+        }
+
+        .not-found p {
+            font-size: 14px;
+            color: var(--text-muted);
+        }
+
+        .not-found-suggestions {
+            margin-top: 20px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            justify-content: center;
+        }
+
+        .not-found-suggestion {
+            padding: 6px 16px;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            font-size: 14px;
+            color: var(--primary);
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .not-found-suggestion:hover {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary);
+        }
+
+        /* 错误提示 */
+        .error-card {
+            text-align: center;
+            padding: 40px 20px;
+            background: var(--bg-card);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+        }
+
+        .error-card h3 {
+            color: var(--danger);
+            margin-bottom: 8px;
+        }
+
+        .error-card p {
+            color: var(--text-muted);
+            font-size: 14px;
+            margin-bottom: 16px;
+        }
+
+        .error-card button {
+            padding: 8px 20px;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: var(--transition);
+        }
+
+        .error-card button:hover {
+            background: var(--primary-dark);
+        }
+
+        /* ==================== 生词本页面 ==================== */
+        .vocabulary-section {
+            display: none;
+        }
+
+        .vocabulary-section.active {
+            display: block;
+        }
+
+        .vocab-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 20px;
+        }
+
+        .vocab-title {
+            font-size: 24px;
+            font-weight: 700;
+        }
+
+        .vocab-count {
+            font-size: 14px;
+            color: var(--text-secondary);
+            background: var(--bg-card);
+            padding: 6px 14px;
+            border-radius: 20px;
+            box-shadow: var(--shadow);
+        }
+
+        .vocab-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .vocab-item {
+            background: var(--bg-card);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            padding: 18px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            transition: var(--transition);
+            cursor: pointer;
+        }
+
+        .vocab-item:hover {
+            box-shadow: var(--shadow-hover);
+            transform: translateY(-2px);
+        }
+
+        .vocab-word-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .vocab-word {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 2px;
+        }
+
+        .vocab-phonetic {
+            font-size: 13px;
+            color: var(--text-secondary);
+            margin-bottom: 4px;
+        }
+
+        .vocab-meaning {
+            font-size: 14px;
+            color: var(--text-secondary);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .vocab-actions {
+            display: flex;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+
+        .btn-delete {
+            width: 36px;
+            height: 36px;
+            border: none;
+            background: #FFF0F0;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: var(--transition);
+            color: var(--danger);
+        }
+
+        .btn-delete:hover {
+            background: var(--danger);
+            color: white;
+            transform: scale(1.1);
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: var(--text-muted);
+        }
+
+        .empty-icon {
+            width: 80px;
+            height: 80px;
+            margin: 0 auto 16px;
+            opacity: 0.3;
+        }
+
+        .empty-state h3 {
+            font-size: 18px;
+            color: var(--text-secondary);
+            margin-bottom: 8px;
+        }
+
+        .empty-state p {
+            font-size: 14px;
+        }
+
+        /* ==================== 响应式 ==================== */
+        @media (max-width: 768px) {
+            .header-content {
+                padding: 12px 16px;
+            }
+
+            .logo {
+                font-size: 17px;
+            }
+
+            .logo-icon {
+                width: 32px;
+                height: 32px;
+                font-size: 16px;
+            }
+
+            .nav-tab {
+                padding: 6px 14px;
+                font-size: 13px;
+            }
+
+            .container {
+                padding: 16px;
+            }
+
+            .word-title {
+                font-size: 28px;
+            }
+
+            .word-header {
+                padding: 20px;
+            }
+
+            .word-body {
+                padding: 20px;
+            }
+
+            .vocab-meaning {
+                display: none;
+            }
+
+            .suggestion-brief {
+                display: none;
+            }
+
+            .status-bar {
+                padding: 16px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .word-title {
+                font-size: 24px;
+            }
+
+            .word-actions {
+                gap: 6px;
+            }
+
+            .btn-header-action {
+                width: 36px;
+                height: 36px;
+            }
+
+            .phonetic-row {
+                flex-direction: column;
+                gap: 8px;
+            }
+        }
+
+        /* ==================== 动画 ==================== */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes slideDown {
+            from { opacity: 0; transform: translateY(-8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .animate-fade-in {
+            animation: fadeIn 0.4s ease forwards;
+        }
+
+        .animate-fade-in-up {
+            animation: fadeInUp 0.5s ease forwards;
+        }
+
+        .animate-slide-down {
+            animation: slideDown 0.25s ease forwards;
+        }
+
+        /* 滚动条美化 */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--border);
+            border-radius: 3px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--text-muted);
+        }
+    </style>
+</head>
+<body>
+    <!-- 头部导航 -->
+    <header class="header">
+        <div class="header-content">
+            <div class="logo">
+                <div class="logo-icon">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+                        <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+                    </svg>
+                </div>
+                <span>智能查词</span>
+            </div>
+            <nav class="nav-tabs">
+                <div class="nav-tab active" data-tab="search">查词</div>
+                <div class="nav-tab" data-tab="vocabulary">生词本</div>
+            </nav>
+        </div>
+    </header>
+
+    <!-- 主容器 -->
+    <main class="container">
+        <!-- 状态栏 -->
+        <div class="status-bar" id="statusBar">
+            <div class="status-content">
+                <span class="status-dot idle" id="statusDot"></span>
+                <span class="status-text" id="statusText">请先加载词典数据</span>
+                <button class="status-btn" id="statusBtn" onclick="handleStatusAction()">加载词典</button>
+            </div>
+            <div class="progress-bar-wrapper" id="progressWrapper">
+                <div class="progress-info">
+                    <span id="progressLabel">准备中...</span>
+                    <span id="progressSize">0 / 0</span>
+                </div>
+                <div class="progress-bar">
+                    <div class="progress-fill" id="progressFill"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 查词页面 -->
+        <div class="search-section" id="searchSection">
+            <!-- 搜索框 -->
+            <div class="search-box" id="searchBox">
+                <div class="search-input-wrapper">
+                    <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="11" cy="11" r="8"></circle>
+                        <path d="m21 21-4.35-4.35"></path>
+                    </svg>
+                    <input type="text" class="search-input" id="searchInput" placeholder="输入单词或中文释义查询..." autocomplete="off" disabled>
+                    <div class="search-actions">
+                        <button class="btn-icon" id="clearBtn" title="清空" onclick="clearSearch()" disabled>
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <line x1="18" y1="6" x2="6" y2="18"></line>
+                                <line x1="6" y1="6" x2="18" y2="18"></line>
+                            </svg>
+                        </button>
+                        <button class="search-btn" id="searchBtn" onclick="doSearch()" disabled>查询</button>
+                    </div>
+                </div>
+                <!-- 搜索建议 -->
+                <div class="suggestions" id="suggestions"></div>
+            </div>
+
+            <!-- 结果展示区域 -->
+            <div class="result-section" id="resultSection">
+                <!-- 动态生成结果内容 -->
+            </div>
+        </div>
+
+        <!-- 生词本页面 -->
+        <div class="vocabulary-section" id="vocabularySection">
+            <div class="vocab-header">
+                <h2 class="vocab-title">我的生词本</h2>
+                <span class="vocab-count" id="vocabCount">0 个单词</span>
+            </div>
+            <div class="vocab-list" id="vocabList"></div>
+            <div class="empty-state" id="emptyState">
+                <svg class="empty-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+                </svg>
+                <h3>暂无收藏单词</h3>
+                <p>在查词页面点击心形图标添加单词</p>
+            </div>
+        </div>
+    </main>
+
+    <script>
+    // ==================== 全局状态 ====================
+    const AppState = {
+        // 词典数据
+        index: null,           // ECDictIndex
+        wordRoot: null,        // ECDictWordRoot
+        resemble: null,        // ECDictResemble
+        chunkCache: {},        // 已加载的分块 { chunkIndex: array }
+        totalChunks: 16,       // 总分块数
+
+        // 状态
+        status: 'idle',        // idle | loading | ready | error
+        localMode: false,      // 是否使用本地分块
+        indexLoaded: false,
+        totalWords: 0,
+
+        // 远程下载
+        remoteBase: '',
+        releaseVersion: 'v1.0.0',
+
+        // 生词本
+        favorites: JSON.parse(localStorage.getItem('ecdict_favorites') || '{}'),
+
+        // 发音
+        pronounceAccent: 'us', // us | uk
+
+        // 搜索建议
+        suggestionTimer: null,
+        selectedSuggestion: -1,
+    };
+
+    // ==================== 工具函数 ====================
+    function $(id) { return document.getElementById(id); }
+
+    function formatNumber(n) {
+        return n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    }
+
+    function escapeHtml(str) {
+        if (!str) return '';
+        return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function formatBytes(bytes) {
+        if (bytes === 0) return '0 B';
+        const k = 1024;
+        const sizes = ['B', 'KB', 'MB', 'GB'];
+        const i = Math.floor(Math.log(bytes) / Math.log(k));
+        return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
+    }
+
+    // ==================== 状态栏更新 ====================
+    function updateStatus(status, text, btnText, btnClass) {
+        AppState.status = status;
+        const dot = $('statusDot');
+        const textEl = $('statusText');
+        const btn = $('statusBtn');
+
+        dot.className = 'status-dot ' + status;
+        textEl.innerHTML = text;
+        btn.textContent = btnText || '';
+        btn.className = 'status-btn ' + (btnClass || '');
+        btn.style.display = btnText ? '' : 'none';
+
+        // 搜索框启用/禁用
+        const canSearch = (status === 'ready');
+        $('searchInput').disabled = !canSearch;
+        $('clearBtn').disabled = !canSearch;
+        $('searchBtn').disabled = !canSearch;
+    }
+
+    function showProgress(show, label, current, total) {
+        const wrapper = $('progressWrapper');
+        if (!show) {
+            wrapper.classList.remove('active');
+            return;
+        }
+        wrapper.classList.add('active');
+        $('progressLabel').textContent = label || '';
+        if (total > 0) {
+            $('progressSize').textContent = formatBytes(current) + ' / ' + formatBytes(total);
+            $('progressFill').style.width = Math.min(100, (current / total * 100)).toFixed(1) + '%';
+        } else {
+            $('progressSize').textContent = '';
+            $('progressFill').style.width = '0%';
+        }
+    }
+
+    // ==================== IndexedDB 缓存 ====================
+    const DB_NAME = 'ECDictCache';
+    const DB_VERSION = 1;
+    const STORE_NAME = 'chunks';
+
+    function openDB() {
+        return new Promise((resolve, reject) => {
+            const req = indexedDB.open(DB_NAME, DB_VERSION);
+            req.onupgradeneeded = (e) => {
+                const db = e.target.result;
+                if (!db.objectStoreNames.contains(STORE_NAME)) {
+                    db.createObjectStore(STORE_NAME);
+                }
+            };
+            req.onsuccess = (e) => resolve(e.target.result);
+            req.onerror = (e) => reject(e.target.error);
+        });
+    }
+
+    async function cacheSet(key, value) {
+        try {
+            const db = await openDB();
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction(STORE_NAME, 'readwrite');
+                tx.objectStore(STORE_NAME).put(value, key);
+                tx.oncomplete = () => resolve();
+                tx.onerror = (e) => reject(e.target.error);
+            });
+        } catch (e) {
+            console.warn('IndexedDB write failed:', e);
+        }
+    }
+
+    async function cacheGet(key) {
+        try {
+            const db = await openDB();
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction(STORE_NAME, 'readonly');
+                const req = tx.objectStore(STORE_NAME).get(key);
+                req.onsuccess = () => resolve(req.result);
+                req.onerror = (e) => reject(e.target.error);
+            });
+        } catch (e) {
+            console.warn('IndexedDB read failed:', e);
+            return null;
+        }
+    }
+
+    async function cacheClear() {
+        try {
+            const db = await openDB();
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction(STORE_NAME, 'readwrite');
+                tx.objectStore(STORE_NAME).clear();
+                tx.oncomplete = () => resolve();
+                tx.onerror = (e) => reject(e.target.error);
+            });
+        } catch (e) {
+            console.warn('IndexedDB clear failed:', e);
+        }
+    }
+
+    // ==================== 远程 URL 检测 ====================
+    function detectRemoteBase() {
+        const hostname = window.location.hostname;
+        if (hostname.includes('github.io') || hostname.includes('github.com')) {
+            // GitHub Pages: username.github.io/repo
+            const parts = window.location.pathname.split('/').filter(Boolean);
+            if (parts.length > 0) {
+                const repo = parts[0];
+                // Try to extract owner from common patterns
+                const owner = 'skywind3000';
+                return `https://github.com/${owner}/${repo}/releases/download/${AppState.releaseVersion}`;
+            }
+        }
+        return `https://github.com/skywind3000/ECDict/releases/download/${AppState.releaseVersion}`;
+    }
+
+    // ==================== 加载索引 ====================
+    async function loadIndex() {
+        updateStatus('loading', '<strong>正在加载索引...</strong>', '', '');
+        showProgress(true, '正在加载索引...', 0, 0);
+
+        try {
+            let indexData = null;
+
+            // 模式A: 尝试本地加载
+            try {
+                const resp = await fetch('./chunks/dict-index.js');
+                if (resp.ok) {
+                    AppState.localMode = true;
+                    const text = await resp.text();
+                    indexData = parseIndex(text);
+                    console.log('从本地加载索引成功');
+                }
+            } catch (e) {
+                console.log('本地索引不可用，尝试缓存...');
+            }
+
+            // 尝试从 IndexedDB 缓存加载
+            if (!indexData) {
+                const cached = await cacheGet('dict-index');
+                if (cached) {
+                    indexData = cached;
+                    console.log('从 IndexedDB 缓存加载索引成功');
+                }
+            }
+
+            if (!indexData) {
+                // 索引不可用，等待用户手动下载
+                updateStatus('idle', '请先加载词典数据', '在线下载词典数据', '');
+                showProgress(false);
+                return false;
+            }
+
+            AppState.index = indexData;
+            AppState.indexLoaded = true;
+            AppState.totalWords = Object.keys(indexData).length;
+
+            // 尝试加载词根和近义词数据
+            loadAuxData();
+
+            updateStatus('ready',
+                `<strong>词典就绪</strong> · 共 ${formatNumber(AppState.totalWords)} 词条` +
+                (AppState.localMode ? '' : ' · 已缓存到浏览器'),
+                AppState.localMode ? '' : '清除缓存',
+                AppState.localMode ? '' : 'danger'
+            );
+            showProgress(false);
+            $('searchInput').focus();
+            return true;
+
+        } catch (e) {
+            console.error('加载索引失败:', e);
+            updateStatus('error', '索引加载失败: ' + e.message, '重新加载', '');
+            showProgress(false);
+            return false;
+        }
+    }
+
+    function parseIndex(text) {
+        // 匹配 var ECDictIndex = {...};
+        const match = text.match(/var\s+ECDictIndex\s*=\s*(\{[\s\S]*\})\s*;/);
+        if (match) {
+            try {
+                return JSON.parse(match[1]);
+            } catch (e) {
+                // 可能是 JS 对象字面量，用 eval 解析
+                try {
+                    return (new Function('return ' + match[1]))();
+                } catch (e2) {
+                    throw new Error('索引解析失败');
+                }
+            }
+        }
+        throw new Error('索引格式不正确');
+    }
+
+    // ==================== 加载辅助数据（词根、近义词） ====================
+    async function loadAuxData() {
+        // 词根
+        try {
+            let rootData = await cacheGet('wordroot');
+            if (!rootData && AppState.localMode) {
+                try {
+                    const resp = await fetch('./chunks/wordroot.js');
+                    if (resp.ok) {
+                        const text = await resp.text();
+                        rootData = parseAuxData(text, 'ECDictWordRoot');
+                        await cacheSet('wordroot', rootData);
+                    }
+                } catch (e) {}
+            }
+            if (rootData) AppState.wordRoot = rootData;
+        } catch (e) {}
+
+        // 近义词
+        try {
+            let resembleData = await cacheGet('resemble');
+            if (!resembleData && AppState.localMode) {
+                try {
+                    const resp = await fetch('./chunks/resemble.js');
+                    if (resp.ok) {
+                        const text = await resp.text();
+                        resembleData = parseAuxData(text, 'ECDictResemble');
+                        await cacheSet('resemble', resembleData);
+                    }
+                } catch (e) {}
+            }
+            if (resembleData) AppState.resemble = resembleData;
+        } catch (e) {}
+    }
+
+    function parseAuxData(text, varName) {
+        const match = text.match(new RegExp('var\\s+' + varName + '\\s*=\\s*(\\{[\\s\\S]*\\})\\s*;'));
+        if (match) {
+            try {
+                return JSON.parse(match[1]);
+            } catch (e) {
+                try {
+                    return (new Function('return ' + match[1]))();
+                } catch (e2) {
+                    return null;
+                }
+            }
+        }
+        return null;
+    }
+
+    // ==================== 加载分块 ====================
+    async function loadChunk(chunkIndex) {
+        // 内存缓存
+        if (AppState.chunkCache[chunkIndex]) {
+            return AppState.chunkCache[chunkIndex];
+        }
+
+        const chunkKey = 'dict_' + chunkIndex;
+        let chunkData = null;
+
+        // 模式A: 本地加载
+        if (AppState.localMode) {
+            try {
+                const resp = await fetch('./chunks/' + chunkKey + '.js');
+                if (resp.ok) {
+                    const text = await resp.text();
+                    chunkData = parseChunk(text, chunkIndex);
+                }
+            } catch (e) {
+                console.error('本地分块加载失败:', chunkIndex, e);
+            }
+        }
+
+        // 模式B: 从缓存加载
+        if (!chunkData) {
+            chunkData = await cacheGet(chunkKey);
+        }
+
+        if (chunkData) {
+            AppState.chunkCache[chunkIndex] = chunkData;
+            return chunkData;
+        }
+
+        return null;
+    }
+
+    function parseChunk(text, chunkIndex) {
+        const varName = 'ECDictChunk' + chunkIndex;
+        const match = text.match(new RegExp('var\\s+' + varName + '\\s*=\\s*(\\[[\\s\\S]*\\])\\s*;'));
+        if (match) {
+            try {
+                return JSON.parse(match[1]);
+            } catch (e) {
+                try {
+                    return (new Function('return ' + match[1]))();
+                } catch (e2) {
+                    return null;
+                }
+            }
+        }
+        return null;
+    }
+
+    // ==================== 远程下载 ====================
+    async function downloadAllChunks() {
+        AppState.remoteBase = detectRemoteBase();
+        updateStatus('loading', '<strong>正在从 GitHub Releases 下载词典数据...</strong>', '', '');
+        $('statusBtn').style.display = 'none';
+
+        try {
+            // 1. 下载索引
+            showProgress(true, '正在下载索引...', 0, 0);
+            const indexUrl = AppState.remoteBase + '/chunks/dict-index.js';
+            const indexResp = await fetch(indexUrl);
+            if (!indexResp.ok) throw new Error('索引下载失败 (HTTP ' + indexResp.status + ')');
+
+            const indexText = await indexResp.text();
+            const indexData = parseIndex(indexText);
+
+            // 缓存索引
+            await cacheSet('dict-index', indexData);
+            AppState.index = indexData;
+            AppState.indexLoaded = true;
+            AppState.totalWords = Object.keys(indexData).length;
+
+            // 2. 确定需要下载的分块
+            const neededChunks = new Set();
+            for (const key in indexData) {
+                neededChunks.add(indexData[key]);
+            }
+
+            const totalFiles = neededChunks.size + 2; // +2 for wordroot and resemble
+            let downloaded = 0;
+            let totalBytes = 0;
+            let downloadedBytes = 0;
+
+            // 先获取文件大小（如果可能）
+            showProgress(true, `正在下载分块 0/${neededChunks.size}...`, 0, 0);
+
+            // 3. 逐个下载分块
+            for (const ci of neededChunks) {
+                downloaded++;
+                const chunkKey = 'dict_' + ci;
+                showProgress(true, `正在下载分块 ${downloaded}/${neededChunks.size}...`, downloadedBytes, totalBytes);
+
+                try {
+                    const chunkUrl = AppState.remoteBase + '/chunks/' + chunkKey + '.js';
+                    const chunkResp = await fetch(chunkUrl);
+                    if (!chunkResp.ok) {
+                        console.warn('分块下载失败:', chunkKey, chunkResp.status);
+                        continue;
+                    }
+
+                    const chunkText = await chunkResp.text();
+                    const chunkData = parseChunk(chunkText, ci);
+                    if (chunkData) {
+                        await cacheSet(chunkKey, chunkData);
+                        AppState.chunkCache[ci] = chunkData;
+                        downloadedBytes += chunkText.length;
+                    }
+                } catch (e) {
+                    console.warn('分块下载异常:', ci, e);
+                }
+
+                showProgress(true, `正在下载分块 ${downloaded}/${neededChunks.size}...`, downloadedBytes, totalBytes);
+            }
+
+            // 4. 下载词根数据
+            try {
+                showProgress(true, '正在下载词根数据...', downloadedBytes, totalBytes);
+                const rootResp = await fetch(AppState.remoteBase + '/chunks/wordroot.js');
+                if (rootResp.ok) {
+                    const rootText = await rootResp.text();
+                    const rootData = parseAuxData(rootText, 'ECDictWordRoot');
+                    if (rootData) {
+                        await cacheSet('wordroot', rootData);
+                        AppState.wordRoot = rootData;
+                    }
+                }
+            } catch (e) {}
+
+            // 5. 下载近义词数据
+            try {
+                showProgress(true, '正在下载近义词数据...', downloadedBytes, totalBytes);
+                const resembleResp = await fetch(AppState.remoteBase + '/chunks/resemble.js');
+                if (resembleResp.ok) {
+                    const resembleText = await resembleResp.text();
+                    const resembleData = parseAuxData(resembleText, 'ECDictResemble');
+                    if (resembleData) {
+                        await cacheSet('resemble', resembleData);
+                        AppState.resemble = resembleData;
+                    }
+                }
+            } catch (e) {}
+
+            // 完成
+            const cachedChunks = Object.keys(AppState.chunkCache).length;
+            updateStatus('ready',
+                `<strong>词典就绪</strong> · 共 ${formatNumber(AppState.totalWords)} 词条 · 已缓存 ${cachedChunks}/${neededChunks.size} 分块`,
+                '清除缓存', 'danger'
+            );
+            showProgress(false);
+            $('searchInput').focus();
+
+        } catch (e) {
+            console.error('下载失败:', e);
+            updateStatus('error',
+                '下载失败: ' + e.message + '<br><span style="font-size:12px;color:#95A5A6">请检查网络连接后重试</span>',
+                '重新下载', ''
+            );
+            showProgress(false);
+        }
+    }
+
+    // ==================== 状态栏按钮操作 ====================
+    function handleStatusAction() {
+        if (AppState.status === 'ready') {
+            // 清除缓存
+            if (confirm('确定要清除缓存的词典数据吗？')) {
+                cacheClear().then(() => {
+                    AppState.index = null;
+                    AppState.indexLoaded = false;
+                    AppState.chunkCache = {};
+                    AppState.wordRoot = null;
+                    AppState.resemble = null;
+                    AppState.totalWords = 0;
+                    $('resultSection').classList.remove('active');
+                    $('resultSection').innerHTML = '';
+                    updateStatus('idle', '请先加载词典数据', '在线下载词典数据', '');
+                });
+            }
+        } else {
+            // 加载/下载
+            if (AppState.localMode || AppState.indexLoaded) {
+                // 尝试加载
+                loadIndex();
+            } else {
+                downloadAllChunks();
+            }
+        }
+    }
+
+    // ==================== 搜索逻辑 ====================
+    function isChineseQuery(query) {
+        return /[\u4e00-\u9fff]/.test(query);
+    }
+
+    async function searchWord(word) {
+        if (!AppState.indexLoaded || !AppState.index) {
+            return null;
+        }
+
+        word = word.trim().toLowerCase();
+        if (!word) return null;
+
+        // 英文查询：从索引查找
+        const chunkIndex = AppState.index[word];
+        if (chunkIndex !== undefined) {
+            const chunk = await loadChunk(chunkIndex);
+            if (chunk) {
+                const entry = chunk.find(item => item.w === word);
+                if (entry) return entry;
+            } else {
+                return { _chunkError: true, chunkIndex: chunkIndex, word: word };
+            }
+        }
+
+        return null;
+    }
+
+    async function searchChinese(query) {
+        if (!AppState.indexLoaded || !AppState.index) return [];
+
+        query = query.trim();
+        if (!query) return [];
+
+        const results = [];
+        const loadedChunks = new Set(Object.keys(AppState.chunkCache).map(Number));
+
+        // 遍历已加载的分块
+        for (const ci of loadedChunks) {
+            const chunk = AppState.chunkCache[ci];
+            if (!chunk) continue;
+
+            for (const entry of chunk) {
+                if (entry.t && entry.t.includes(query)) {
+                    results.push(entry);
+                    if (results.length >= 20) return results;
+                }
+            }
+        }
+
+        // 如果结果太少，尝试加载更多分块
+        if (results.length < 5) {
+            const allChunks = new Set();
+            for (const key in AppState.index) {
+                allChunks.add(AppState.index[key]);
+            }
+
+            for (const ci of allChunks) {
+                if (loadedChunks.has(ci)) continue;
+                const chunk = await loadChunk(ci);
+                if (!chunk) continue;
+                loadedChunks.add(ci);
+
+                for (const entry of chunk) {
+                    if (entry.t && entry.t.includes(query)) {
+                        results.push(entry);
+                        if (results.length >= 20) return results;
+                    }
+                }
+            }
+        }
+
+        return results;
+    }
+
+    // ==================== 搜索建议 ====================
+    function getSuggestions(prefix, limit) {
+        if (!AppState.index || !prefix) return [];
+        prefix = prefix.toLowerCase().trim();
+        limit = limit || 10;
+
+        const results = [];
+        for (const word in AppState.index) {
+            if (word.startsWith(prefix)) {
+                results.push(word);
+                if (results.length >= limit) break;
+            }
+        }
+        return results;
+    }
+
+    function showSuggestions(words) {
+        const container = $('suggestions');
+        if (!words || words.length === 0) {
+            container.classList.remove('active');
+            return;
+        }
+
+        container.innerHTML = words.map((word, i) => {
+            const chunkIndex = AppState.index[word];
+            let brief = '';
+            if (chunkIndex !== undefined && AppState.chunkCache[chunkIndex]) {
+                const entry = AppState.chunkCache[chunkIndex].find(e => e.w === word);
+                if (entry && entry.t) {
+                    brief = escapeHtml(entry.t.split('\n')[0].substring(0, 40));
+                }
+            }
+            return `<div class="suggestion-item" data-word="${escapeHtml(word)}" onclick="selectSuggestion('${escapeHtml(word)}')">
+                <span class="suggestion-word">${escapeHtml(word)}</span>
+                ${brief ? '<span class="suggestion-brief">' + brief + '</span>' : ''}
+            </div>`;
+        }).join('');
+
+        container.classList.add('active');
+        AppState.selectedSuggestion = -1;
+    }
+
+    function selectSuggestion(word) {
+        $('searchInput').value = word;
+        $('suggestions').classList.remove('active');
+        doSearch();
+    }
+
+    // ==================== 释义解析 ====================
+    function parseTranslation(translation) {
+        if (!translation) return { definitions: [], network: [] };
+
+        const lines = translation.split('\n');
+        const definitions = [];
+        const network = [];
+
+        // 词性正则
+        const posPattern = /^(adj\.|adv\.|art\.|conj\.|det\.|interj\.|n\.|num\.|prep\.|pron\.|v\.|vi\.|vt\.|aux\.|suf\.|pref\.|abbr\.|int\.)/;
+
+        let currentPos = '';
+
+        for (const line of lines) {
+            const trimmed = line.trim();
+            if (!trimmed) continue;
+
+            // [网络] 标签
+            if (trimmed.startsWith('[网络]')) {
+                const content = trimmed.replace(/^\[网络\]\s*/, '');
+                if (content) {
+                    network.push(content);
+                }
+                continue;
+            }
+
+            // 其他方括号标签
+            if (trimmed.startsWith('[') && trimmed.includes(']')) {
+                const bracketEnd = trimmed.indexOf(']');
+                const tag = trimmed.substring(0, bracketEnd + 1);
+                const content = trimmed.substring(bracketEnd + 1).trim();
+                if (content) {
+                    network.push(tag + ' ' + content);
+                }
+                continue;
+            }
+
+            // 检查词性
+            const posMatch = trimmed.match(posPattern);
+            if (posMatch) {
+                currentPos = posMatch[1];
+                const rest = trimmed.substring(posMatch[0].length).trim();
+                if (rest) {
+                    // 分号分隔的多条释义
+                    const parts = rest.split(/[;；]/).map(s => s.trim()).filter(Boolean);
+                    for (const part of parts) {
+                        definitions.push({ pos: currentPos, text: part });
+                    }
+                }
+            } else if (currentPos) {
+                // 续行，属于上一个词性
+                const parts = trimmed.split(/[;；]/).map(s => s.trim()).filter(Boolean);
+                for (const part of parts) {
+                    definitions.push({ pos: currentPos, text: part });
+                }
+            } else {
+                // 无词性前缀
+                definitions.push({ pos: '', text: trimmed });
+            }
+        }
+
+        return { definitions, network };
+    }
+
+    // ==================== 词根查找 ====================
+    function findWordRoot(word) {
+        if (!AppState.wordRoot || !word) return [];
+
+        word = word.toLowerCase();
+        const results = [];
+
+        for (const root in AppState.wordRoot) {
+            const data = AppState.wordRoot[root];
+            if (data.example && data.example.some(ex => ex.toLowerCase() === word)) {
+                results.push({
+                    root: root,
+                    meaning: data.meaning || data.m || '',
+                    origin: data.origin || data.o || '',
+                    examples: data.example || data.e || []
+                });
+            }
+        }
+
+        return results;
+    }
+
+    // ==================== 近义词查找 ====================
+    function findResemble(word) {
+        if (!AppState.resemble || !word) return [];
+        return AppState.resemble[word.toLowerCase()] || [];
+    }
+
+    // ==================== 渲染结果 ====================
+    async function renderResult(word) {
+        const section = $('resultSection');
+
+        if (isChineseQuery(word)) {
+            // 中文查询
+            section.innerHTML = '<div style="text-align:center;padding:40px;color:#95A5A6;">正在搜索中文释义...</div>';
+            section.classList.add('active');
+
+            const results = await searchChinese(word);
+            if (results.length === 0) {
+                renderNotFound(word);
+                return;
+            }
+
+            let html = '<div class="animate-fade-in">';
+            html += `<div style="margin-bottom:16px;font-size:14px;color:#7F8C8D;">找到 ${results.length} 个相关词条</div>`;
+
+            for (const entry of results) {
+                html += renderWordCard(entry);
+            }
+            html += '</div>';
+            section.innerHTML = html;
+            return;
+        }
+
+        // 英文查询
+        section.innerHTML = '<div style="text-align:center;padding:40px;color:#95A5A6;">正在查询...</div>';
+        section.classList.add('active');
+
+        const entry = await searchWord(word);
+
+        if (!entry) {
+            renderNotFound(word);
+            return;
+        }
+
+        if (entry._chunkError) {
+            section.innerHTML = `<div class="error-card animate-fade-in">
+                <h3>分块加载失败</h3>
+                <p>该分块 (chunk ${entry.chunkIndex}) 加载失败，请重试</p>
+                <button onclick="retryLoadChunk(${entry.chunkIndex}, '${escapeHtml(entry.word)}')">重新加载</button>
+            </div>`;
+            return;
+        }
+
+        section.innerHTML = '<div class="animate-fade-in">' + renderWordCard(entry) + '</div>';
+        updateFavoriteButton(word);
+    }
+
+    function renderWordCard(entry) {
+        const word = entry.w || '';
+        const phonetic = entry.p || '';
+        const translation = entry.t || '';
+        const bnc = entry.b || '';
+        const freq = entry.f || '';
+
+        const { definitions, network } = parseTranslation(translation);
+        const wordRoots = findWordRoot(word);
+        const resembles = findResemble(word);
+
+        let html = '<div class="word-card">';
+        // 头部
+        html += '<div class="word-header">';
+        html += '<div class="word-title-row">';
+        html += `<h1 class="word-title">${escapeHtml(word)}</h1>`;
+        html += '<div class="word-actions">';
+        // 发音按钮
+        html += `<button class="btn-header-action" title="播放发音" onclick="speakWord('${escapeHtml(word)}')">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            </svg>
+        </button>`;
+        // 收藏按钮
+        const isFav = !!AppState.favorites[word.toLowerCase()];
+        html += `<button class="btn-header-action ${isFav ? 'favorited' : ''}" id="favBtn_${CSS.escape(word)}" title="收藏" onclick="toggleFavorite('${escapeHtml(word)}', '${escapeHtml(phonetic)}', '${escapeHtml(translation)}')">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="${isFav ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2">
+                <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+            </svg>
+        </button>`;
+        html += '</div></div>';
+
+        // 音标
+        if (phonetic) {
+            html += '<div class="phonetic-row">';
+            html += `<span class="phonetic-item" onclick="speakWord('${escapeHtml(word)}', 'uk')">
+                <span class="phonetic-label">UK</span> /${escapeHtml(phonetic)}/
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon></svg>
+            </span>`;
+            html += `<span class="phonetic-item" onclick="speakWord('${escapeHtml(word)}', 'us')">
+                <span class="phonetic-label">US</span> /${escapeHtml(phonetic)}/
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon></svg>
+            </span>`;
+            html += '</div>';
+        }
+
+        // 发音切换
+        html += `<div class="pron-toggle">
+            <button class="pron-toggle-btn ${AppState.pronounceAccent === 'us' ? 'active' : ''}" onclick="setAccent('us')">美式</button>
+            <button class="pron-toggle-btn ${AppState.pronounceAccent === 'uk' ? 'active' : ''}" onclick="setAccent('uk')">英式</button>
+        </div>`;
+
+        // 标签
+        html += '<div class="word-tags">';
+        if (bnc && bnc !== '0') {
+            html += `<span class="tag bnc">BNC ${formatNumber(parseInt(bnc))}</span>`;
+        }
+        if (freq && freq !== '0') {
+            html += `<span class="tag freq">词频 ${formatNumber(parseInt(freq))}</span>`;
+        }
+        html += '</div>';
+        html += '</div>';
+
+        // 内容
+        html += '<div class="word-body">';
+
+        // 释义
+        if (definitions.length > 0) {
+            html += '<div class="section-block">';
+            html += '<div class="section-title">释义</div>';
+            html += '<div class="definition-list">';
+            for (const def of definitions) {
+                html += '<div class="definition-item">';
+                if (def.pos) {
+                    html += `<div class="definition-pos">${escapeHtml(def.pos)}</div>`;
+                }
+                html += `<div class="definition-text">${escapeHtml(def.text)}</div>`;
+                html += '</div>';
+            }
+            html += '</div></div>';
+        }
+
+        // 网络释义
+        if (network.length > 0) {
+            html += '<div class="section-block">';
+            html += '<div class="section-title">网络释义</div>';
+            html += '<div class="definition-list">';
+            for (const item of network) {
+                html += `<div class="definition-network">
+                    <div class="definition-pos">[网络]</div>
+                    <div class="definition-text">${escapeHtml(item)}</div>
+                </div>`;
+            }
+            html += '</div></div>';
+        }
+
+        // 词根词缀
+        if (wordRoots.length > 0) {
+            html += '<div class="section-block">';
+            html += '<div class="section-title">词根词缀</div>';
+            for (const wr of wordRoots) {
+                html += '<div class="wordroot-card">';
+                html += `<div class="wordroot-root">${escapeHtml(wr.root)}</div>`;
+                html += `<div class="wordroot-meaning">${escapeHtml(wr.meaning)}</div>`;
+                if (wr.origin) {
+                    html += `<div class="wordroot-origin">来源: ${escapeHtml(wr.origin)}</div>`;
+                }
+                if (wr.examples.length > 0) {
+                    html += '<div class="wordroot-examples">';
+                    for (const ex of wr.examples.slice(0, 8)) {
+                        html += `<span class="wordroot-example-word" onclick="selectSuggestion('${escapeHtml(ex)}')">${escapeHtml(ex)}</span>`;
+                    }
+                    html += '</div>';
+                }
+                html += '</div>';
+            }
+            html += '</div>';
+        }
+
+        // 近义词
+        if (resembles.length > 0) {
+            html += '<div class="section-block">';
+            html += '<div class="section-title">近义词</div>';
+            html += '<div class="resemble-card">';
+            for (const syn of resembles) {
+                html += `<span class="resemble-word" onclick="selectSuggestion('${escapeHtml(syn.w)}')" title="${escapeHtml(syn.d || '')}">${escapeHtml(syn.w)}</span>`;
+            }
+            html += '</div></div>';
+        }
+
+        html += '</div></div>';
+        return html;
+    }
+
+    function renderNotFound(word) {
+        const section = $('resultSection');
+        const suggestions = isChineseQuery(word) ? [] : getSuggestions(word.substring(0, Math.max(1, word.length - 1)), 6);
+
+        let html = '<div class="not-found animate-fade-in">';
+        html += '<svg class="not-found-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">';
+        html += '<circle cx="11" cy="11" r="8"></circle>';
+        html += '<path d="m21 21-4.35-4.35"></path>';
+        html += '<line x1="8" y1="11" x2="14" y2="11"></line>';
+        html += '</svg>';
+        html += `<h3>未找到 "${escapeHtml(word)}"</h3>`;
+        html += '<p>请检查拼写或尝试其他关键词</p>';
+
+        if (suggestions.length > 0) {
+            html += '<div class="not-found-suggestions">';
+            html += '<span style="font-size:13px;color:#95A5A6;margin-right:8px;">你是否在找：</span>';
+            for (const s of suggestions) {
+                html += `<span class="not-found-suggestion" onclick="selectSuggestion('${escapeHtml(s)}')">${escapeHtml(s)}</span>`;
+            }
+            html += '</div>';
+        }
+
+        html += '</div>';
+        section.innerHTML = html;
+    }
+
+    // ==================== 重试加载分块 ====================
+    async function retryLoadChunk(chunkIndex, word) {
+        const section = $('resultSection');
+        section.innerHTML = '<div style="text-align:center;padding:40px;color:#95A5A6;">正在重新加载分块...</div>';
+
+        // 清除该分块的缓存
+        delete AppState.chunkCache[chunkIndex];
+        try { await cacheSet('dict_' + chunkIndex, null); } catch (e) {}
+
+        // 如果是本地模式，直接重试
+        if (AppState.localMode) {
+            const chunk = await loadChunk(chunkIndex);
+            if (chunk) {
+                renderResult(word);
+            } else {
+                section.innerHTML = `<div class="error-card animate-fade-in">
+                    <h3>分块加载失败</h3>
+                    <p>分块 ${chunkIndex} 仍然无法加载</p>
+                    <button onclick="retryLoadChunk(${chunkIndex}, '${escapeHtml(word)}')">再次重试</button>
+                </div>`;
+            }
+        } else {
+            // 远程模式，尝试下载该分块
+            try {
+                const url = AppState.remoteBase + '/chunks/dict_' + chunkIndex + '.js';
+                const resp = await fetch(url);
+                if (resp.ok) {
+                    const text = await resp.text();
+                    const data = parseChunk(text, chunkIndex);
+                    if (data) {
+                        await cacheSet('dict_' + chunkIndex, data);
+                        AppState.chunkCache[chunkIndex] = data;
+                        renderResult(word);
+                        return;
+                    }
+                }
+            } catch (e) {}
+
+            section.innerHTML = `<div class="error-card animate-fade-in">
+                <h3>分块加载失败</h3>
+                <p>分块 ${chunkIndex} 下载失败，请检查网络</p>
+                <button onclick="retryLoadChunk(${chunkIndex}, '${escapeHtml(word)}')">再次重试</button>
+            </div>`;
+        }
+    }
+
+    // ==================== 发音功能 ====================
+    function speakWord(word, accent) {
+        if (!word) return;
+        accent = accent || AppState.pronounceAccent;
+
+        if ('speechSynthesis' in window) {
+            window.speechSynthesis.cancel();
+            const utterance = new SpeechSynthesisUtterance(word);
+            utterance.lang = accent === 'uk' ? 'en-GB' : 'en-US';
+            utterance.rate = 0.9;
+            window.speechSynthesis.speak(utterance);
+        } else {
+            alert('您的浏览器不支持语音合成功能');
+        }
+    }
+
+    function setAccent(accent) {
+        AppState.pronounceAccent = accent;
+        // 更新按钮状态
+        document.querySelectorAll('.pron-toggle-btn').forEach(btn => {
+            btn.classList.toggle('active', btn.textContent.includes(accent === 'us' ? '美' : '英'));
+        });
+    }
+
+    // ==================== 生词本 ====================
+    function toggleFavorite(word, phonetic, translation) {
+        const key = word.toLowerCase();
+        if (AppState.favorites[key]) {
+            delete AppState.favorites[key];
+        } else {
+            AppState.favorites[key] = {
+                word: word,
+                phonetic: phonetic || '',
+                translation: translation || '',
+                time: Date.now()
+            };
+        }
+        localStorage.setItem('ecdict_favorites', JSON.stringify(AppState.favorites));
+        updateFavoriteButton(word);
+        renderVocabulary();
+    }
+
+    function updateFavoriteButton(word) {
+        const key = word.toLowerCase();
+        const btn = document.getElementById('favBtn_' + CSS.escape(word));
+        if (btn) {
+            const isFav = !!AppState.favorites[key];
+            btn.classList.toggle('favorited', isFav);
+            btn.querySelector('svg').setAttribute('fill', isFav ? 'currentColor' : 'none');
+        }
+    }
+
+    function removeFavorite(word) {
+        const key = word.toLowerCase();
+        delete AppState.favorites[key];
+        localStorage.setItem('ecdict_favorites', JSON.stringify(AppState.favorites));
+        renderVocabulary();
+    }
+
+    function renderVocabulary() {
+        const list = $('vocabList');
+        const empty = $('emptyState');
+        const count = $('vocabCount');
+        const keys = Object.keys(AppState.favorites);
+
+        count.textContent = keys.length + ' 个单词';
+
+        if (keys.length === 0) {
+            list.innerHTML = '';
+            empty.style.display = '';
+            return;
+        }
+
+        empty.style.display = 'none';
+
+        // 按收藏时间倒序
+        const sorted = keys.sort((a, b) => (AppState.favorites[b].time || 0) - (AppState.favorites[a].time || 0));
+
+        list.innerHTML = sorted.map(key => {
+            const fav = AppState.favorites[key];
+            const brief = fav.translation ? fav.translation.split('\n')[0].substring(0, 50) : '';
+            return `<div class="vocab-item animate-fade-in" onclick="vocabSearch('${escapeHtml(fav.word)}')">
+                <div class="vocab-word-info">
+                    <div class="vocab-word">${escapeHtml(fav.word)}</div>
+                    ${fav.phonetic ? '<div class="vocab-phonetic">/' + escapeHtml(fav.phonetic) + '/</div>' : ''}
+                    <div class="vocab-meaning">${escapeHtml(brief)}</div>
+                </div>
+                <div class="vocab-actions">
+                    <button class="btn-icon" title="发音" onclick="event.stopPropagation();speakWord('${escapeHtml(fav.word)}')">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                        </svg>
+                    </button>
+                    <button class="btn-delete" title="删除" onclick="event.stopPropagation();removeFavorite('${escapeHtml(fav.word)}')">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polyline points="3 6 5 6 21 6"></polyline>
+                            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                        </svg>
+                    </button>
+                </div>
+            </div>`;
+        }).join('');
+    }
+
+    function vocabSearch(word) {
+        // 切换到查词页面
+        switchTab('search');
+        $('searchInput').value = word;
+        doSearch();
+    }
+
+    // ==================== 搜索操作 ====================
+    function doSearch() {
+        const query = $('searchInput').value.trim();
+        if (!query) return;
+
+        $('suggestions').classList.remove('active');
+
+        if (!AppState.indexLoaded) {
+            $('resultSection').innerHTML = `<div class="error-card animate-fade-in">
+                <h3>词典未加载</h3>
+                <p>请先加载词典数据后再查询</p>
+            </div>`;
+            $('resultSection').classList.add('active');
+            return;
+        }
+
+        renderResult(query);
+    }
+
+    function clearSearch() {
+        $('searchInput').value = '';
+        $('suggestions').classList.remove('active');
+        $('resultSection').classList.remove('active');
+        $('resultSection').innerHTML = '';
+        $('searchInput').focus();
+    }
+
+    // ==================== 标签切换 ====================
+    function switchTab(tab) {
+        document.querySelectorAll('.nav-tab').forEach(t => {
+            t.classList.toggle('active', t.dataset.tab === tab);
+        });
+
+        if (tab === 'search') {
+            $('searchSection').style.display = '';
+            $('vocabularySection').classList.remove('active');
+        } else {
+            $('searchSection').style.display = 'none';
+            $('vocabularySection').classList.add('active');
+            renderVocabulary();
+        }
+    }
+
+    // ==================== 事件绑定 ====================
+    function initEvents() {
+        // 标签切换
+        document.querySelectorAll('.nav-tab').forEach(tab => {
+            tab.addEventListener('click', () => switchTab(tab.dataset.tab));
+        });
+
+        // 搜索输入
+        $('searchInput').addEventListener('input', (e) => {
+            const value = e.target.value.trim();
+
+            if (!value) {
+                $('suggestions').classList.remove('active');
+                $('clearBtn').disabled = false;
+                return;
+            }
+
+            $('clearBtn').disabled = false;
+
+            // 仅对英文查询显示建议
+            if (!isChineseQuery(value) && AppState.indexLoaded) {
+                clearTimeout(AppState.suggestionTimer);
+                AppState.suggestionTimer = setTimeout(() => {
+                    const suggestions = getSuggestions(value, 10);
+                    showSuggestions(suggestions);
+                }, 150);
+            } else {
+                $('suggestions').classList.remove('active');
+            }
+        });
+
+        // 回车搜索
+        $('searchInput').addEventListener('keydown', (e) => {
+            const container = $('suggestions');
+
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                if (container.classList.contains('active') && AppState.selectedSuggestion >= 0) {
+                    const items = container.querySelectorAll('.suggestion-item');
+                    if (items[AppState.selectedSuggestion]) {
+                        items[AppState.selectedSuggestion].click();
+                        return;
+                    }
+                }
+                doSearch();
+            } else if (e.key === 'ArrowDown') {
+                e.preventDefault();
+                const items = container.querySelectorAll('.suggestion-item');
+                if (items.length > 0) {
+                    AppState.selectedSuggestion = Math.min(AppState.selectedSuggestion + 1, items.length - 1);
+                    items.forEach((item, i) => item.classList.toggle('selected', i === AppState.selectedSuggestion));
+                    items[AppState.selectedSuggestion].scrollIntoView({ block: 'nearest' });
+                }
+            } else if (e.key === 'ArrowUp') {
+                e.preventDefault();
+                const items = container.querySelectorAll('.suggestion-item');
+                if (items.length > 0) {
+                    AppState.selectedSuggestion = Math.max(AppState.selectedSuggestion - 1, 0);
+                    items.forEach((item, i) => item.classList.toggle('selected', i === AppState.selectedSuggestion));
+                    items[AppState.selectedSuggestion].scrollIntoView({ block: 'nearest' });
+                }
+            } else if (e.key === 'Escape') {
+                container.classList.remove('active');
+            }
+        });
+
+        // 点击外部关闭建议
+        document.addEventListener('click', (e) => {
+            if (!$('searchBox').contains(e.target)) {
+                $('suggestions').classList.remove('active');
+            }
+        });
+
+        // 清空按钮状态
+        $('searchInput').addEventListener('input', () => {
+            $('clearBtn').disabled = !$('searchInput').value;
+        });
+    }
+
+    // ==================== 初始化 ====================
+    async function init() {
+        initEvents();
+
+        // 尝试自动加载
+        try {
+            // 检测本地分块
+            try {
+                const resp = await fetch('./chunks/dict-index.js', { method: 'HEAD' });
+                if (resp.ok) {
+                    AppState.localMode = true;
+                    await loadIndex();
+                    return;
+                }
+            } catch (e) {
+                // 本地不可用
+            }
+
+            // 尝试从缓存加载
+            const cachedIndex = await cacheGet('dict-index');
+            if (cachedIndex) {
+                AppState.index = cachedIndex;
+                AppState.indexLoaded = true;
+                AppState.totalWords = Object.keys(cachedIndex).length;
+                await loadAuxData();
+
+                const cachedChunks = Object.keys(AppState.chunkCache).length;
+                // 统计缓存中的分块数
+                let chunkCount = 0;
+                const neededChunks = new Set();
+                for (const key in cachedIndex) {
+                    neededChunks.add(cachedIndex[key]);
+                }
+                for (const ci of neededChunks) {
+                    const c = await cacheGet('dict_' + ci);
+                    if (c) {
+                        AppState.chunkCache[ci] = c;
+                        chunkCount++;
+                    }
+                }
+
+                updateStatus('ready',
+                    `<strong>词典就绪</strong> · 共 ${formatNumber(AppState.totalWords)} 词条 · 已缓存 ${chunkCount}/${neededChunks.size} 分块`,
+                    '清除缓存', 'danger'
+                );
+                $('searchInput').focus();
+                return;
+            }
+
+            // 都不可用，等待用户操作
+            updateStatus('idle', '请先加载词典数据', '在线下载词典数据', '');
+
+        } catch (e) {
+            console.error('初始化失败:', e);
+            updateStatus('error', '初始化失败: ' + e.message, '重试', '');
+        }
+    }
+
+    // 启动
+    document.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
