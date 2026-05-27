@@ -1,0 +1,1425 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>智能查词 - 英语词典</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background-color: #f5f5f7;
+      min-height: 100vh;
+    }
+
+    /* 头部区域 */
+    .header {
+      background: linear-gradient(135deg, #4A90D9 0%, #3A7BC8 100%);
+      padding: 30px 20px 40px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 4px 20px rgba(58, 123, 200, 0.3);
+    }
+
+    .header-title {
+      text-align: center;
+      color: white;
+      font-size: 24px;
+      font-weight: 600;
+      margin-bottom: 20px;
+      text-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+
+    .search-container {
+      max-width: 600px;
+      margin: 0 auto;
+      position: relative;
+    }
+
+    .search-box {
+      display: flex;
+      background: white;
+      border-radius: 25px;
+      overflow: hidden;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+    }
+
+    .search-input {
+      flex: 1;
+      padding: 15px 20px;
+      font-size: 16px;
+      border: none;
+      outline: none;
+      border-radius: 25px 0 0 25px;
+    }
+
+    .search-btn {
+      background: linear-gradient(135deg, #5BA0E8 0%, #4A90D9 100%);
+      color: white;
+      border: none;
+      padding: 15px 30px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s;
+    }
+
+    .search-btn:hover {
+      background: linear-gradient(135deg, #6BAAE8 0%, #5A9AE9 100%);
+    }
+
+    /* 主内容区域 */
+    .main-content {
+      max-width: 800px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+
+    /* 加载区域 */
+    .loading-section {
+      background: white;
+      border-radius: 16px;
+      padding: 40px;
+      text-align: center;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+      margin-bottom: 20px;
+    }
+
+    .loading-icon {
+      font-size: 48px;
+      margin-bottom: 20px;
+    }
+
+    .loading-title {
+      font-size: 20px;
+      font-weight: 600;
+      color: #333;
+      margin-bottom: 10px;
+    }
+
+    .loading-desc {
+      color: #666;
+      margin-bottom: 20px;
+      line-height: 1.6;
+    }
+
+    .load-btn {
+      background: linear-gradient(135deg, #4CAF50 0%, #45a049 100%);
+      color: white;
+      border: none;
+      padding: 15px 40px;
+      font-size: 16px;
+      font-weight: 600;
+      border-radius: 25px;
+      cursor: pointer;
+      transition: all 0.3s;
+      box-shadow: 0 4px 15px rgba(76, 175, 80, 0.3);
+    }
+
+    .load-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(76, 175, 80, 0.4);
+    }
+
+    .load-btn:disabled {
+      background: #ccc;
+      cursor: not-allowed;
+      transform: none;
+      box-shadow: none;
+    }
+
+    .load-progress {
+      margin-top: 20px;
+      display: none;
+    }
+
+    .progress-bar {
+      width: 100%;
+      height: 8px;
+      background: #e0e0e0;
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #4CAF50 0%, #8BC34A 100%);
+      border-radius: 4px;
+      transition: width 0.3s;
+      width: 0%;
+    }
+
+    .progress-text {
+      margin-top: 10px;
+      color: #666;
+      font-size: 14px;
+    }
+
+    /* 词典状态 */
+    .dict-status {
+      background: #e8f5e9;
+      border-radius: 12px;
+      padding: 15px 20px;
+      margin-top: 20px;
+      display: none;
+    }
+
+    .dict-status.ready {
+      display: block;
+    }
+
+    .dict-status-text {
+      color: #2e7d32;
+      font-weight: 500;
+    }
+
+    /* 搜索结果统计 */
+    .search-stats {
+      background: white;
+      border-radius: 12px;
+      padding: 15px 20px;
+      margin-bottom: 20px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+      display: none;
+    }
+
+    .search-stats.show {
+      display: block;
+    }
+
+    .stats-text {
+      color: #666;
+      font-size: 14px;
+    }
+
+    .stats-count {
+      color: #4A90D9;
+      font-weight: 600;
+    }
+
+    /* 中文搜索预览列表 */
+    .cn-preview-list {
+      margin-top: 15px;
+    }
+
+    .cn-preview-item {
+      padding: 12px 15px;
+      background: #f8f9fa;
+      border-radius: 8px;
+      margin-bottom: 8px;
+      cursor: pointer;
+      transition: all 0.2s;
+      border-left: 3px solid #4A90D9;
+    }
+
+    .cn-preview-item:hover {
+      background: #e3f2fd;
+      transform: translateX(5px);
+    }
+
+    .cn-preview-word {
+      font-size: 16px;
+      font-weight: 600;
+      color: #333;
+    }
+
+    .cn-preview-phonetic {
+      color: #888;
+      font-size: 13px;
+      margin-left: 8px;
+    }
+
+    .cn-preview-def {
+      color: #666;
+      font-size: 14px;
+      margin-top: 4px;
+    }
+
+    .view-more-btn {
+      display: inline-block;
+      margin-top: 10px;
+      color: #4A90D9;
+      font-size: 14px;
+      cursor: pointer;
+    }
+
+    .view-more-btn:hover {
+      text-decoration: underline;
+    }
+
+    /* 单词卡片 */
+    .word-card {
+      background: white;
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+      display: none;
+    }
+
+    .word-card.show {
+      display: block;
+    }
+
+    .card-header {
+      background: linear-gradient(135deg, #4A90D9 0%, #3A7BC8 100%);
+      padding: 25px;
+      color: white;
+    }
+
+    .word-main {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 10px;
+    }
+
+    .word-title {
+      font-size: 32px;
+      font-weight: 700;
+      letter-spacing: 1px;
+    }
+
+    .word-actions {
+      display: flex;
+      gap: 10px;
+    }
+
+    .action-btn {
+      background: rgba(255,255,255,0.2);
+      border: none;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      color: white;
+      font-size: 18px;
+      cursor: pointer;
+      transition: all 0.3s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .action-btn:hover {
+      background: rgba(255,255,255,0.3);
+      transform: scale(1.1);
+    }
+
+    .action-btn.favorited {
+      background: #FFD700;
+      color: #333;
+    }
+
+    .phonetic-area {
+      display: flex;
+      align-items: center;
+      gap: 15px;
+    }
+
+    .phonetic {
+      font-size: 18px;
+      opacity: 0.9;
+    }
+
+    .accent-switch {
+      display: flex;
+      gap: 5px;
+    }
+
+    .accent-btn {
+      padding: 5px 12px;
+      border-radius: 15px;
+      border: 1px solid rgba(255,255,255,0.5);
+      background: transparent;
+      color: white;
+      font-size: 13px;
+      cursor: pointer;
+      transition: all 0.3s;
+    }
+
+    .accent-btn.active {
+      background: white;
+      color: #4A90D9;
+    }
+
+    /* 卡片内容区域 */
+    .card-body {
+      padding: 20px 25px;
+    }
+
+    /* 标签区域 */
+    .tags-area {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+
+    .tag {
+      padding: 4px 12px;
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: 500;
+    }
+
+    .tag-highfreq {
+      background: #e8f5e9;
+      color: #2e7d32;
+    }
+
+    .tag-core {
+      background: #e3f2fd;
+      color: #1565c0;
+    }
+
+    .tag-exam {
+      background: #fff3e0;
+      color: #e65100;
+    }
+
+    .tag-default {
+      background: #f5f5f5;
+      color: #666;
+    }
+
+    /* 释义区域 */
+    .definition-area {
+      margin-bottom: 20px;
+    }
+
+    .pos-tag {
+      display: inline-block;
+      background: #4A90D9;
+      color: white;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 12px;
+      font-weight: 600;
+      margin-right: 10px;
+    }
+
+    .cn-definition {
+      font-size: 18px;
+      color: #333;
+      line-height: 1.6;
+      margin-bottom: 8px;
+    }
+
+    .en-definition {
+      font-size: 15px;
+      color: #666;
+      font-style: italic;
+    }
+
+    /* 变形区域 */
+    .exchange-area {
+      background: #f8f9fa;
+      border-radius: 10px;
+      padding: 15px;
+      margin-bottom: 20px;
+    }
+
+    .section-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: #666;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .section-title::before {
+      content: "";
+      width: 4px;
+      height: 16px;
+      background: #4A90D9;
+      border-radius: 2px;
+    }
+
+    .exchange-content {
+      color: #555;
+      font-size: 14px;
+      line-height: 1.8;
+    }
+
+    .exchange-item {
+      display: inline;
+    }
+
+    .exchange-item:not(:last-child)::after {
+      content: "；";
+    }
+
+    .exchange-label {
+      color: #888;
+    }
+
+    /* 例句区域 */
+    .examples-area {
+      margin-bottom: 20px;
+    }
+
+    .example-item {
+      padding: 12px 0;
+      border-bottom: 1px dashed #eee;
+    }
+
+    .example-item:last-child {
+      border-bottom: none;
+    }
+
+    .example-en {
+      color: #333;
+      font-size: 15px;
+      line-height: 1.6;
+      margin-bottom: 5px;
+    }
+
+    .example-cn {
+      color: #888;
+      font-size: 14px;
+    }
+
+    /* 近义词反义词区域 */
+    .synonyms-area, .antonyms-area {
+      margin-bottom: 20px;
+    }
+
+    .word-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .word-chip {
+      background: #e3f2fd;
+      color: #1565c0;
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-size: 14px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .word-chip:hover {
+      background: #bbdefb;
+      transform: translateY(-2px);
+    }
+
+    .antonyms-area .word-chip {
+      background: #ffebee;
+      color: #c62828;
+    }
+
+    .antonyms-area .word-chip:hover {
+      background: #ffcdd2;
+    }
+
+    .chip-cn {
+      color: #666;
+      font-size: 12px;
+      margin-left: 4px;
+    }
+
+    /* 词根词缀区域 */
+    .roots-area {
+      margin-bottom: 20px;
+    }
+
+    .root-item {
+      display: inline-flex;
+      align-items: center;
+      background: #fff8e1;
+      padding: 8px 15px;
+      border-radius: 8px;
+      margin-right: 10px;
+      margin-bottom: 8px;
+    }
+
+    .root-word {
+      font-weight: 600;
+      color: #f57c00;
+      font-size: 15px;
+    }
+
+    .root-meaning {
+      color: #666;
+      font-size: 13px;
+      margin-left: 8px;
+    }
+
+    /* 词频区域 */
+    .freq-area {
+      background: #f5f5f5;
+      border-radius: 10px;
+      padding: 15px;
+      margin-bottom: 20px;
+    }
+
+    .freq-stats {
+      display: flex;
+      gap: 30px;
+    }
+
+    .freq-item {
+      text-align: center;
+    }
+
+    .freq-value {
+      font-size: 24px;
+      font-weight: 700;
+      color: #4A90D9;
+    }
+
+    .freq-label {
+      font-size: 12px;
+      color: #888;
+      margin-top: 4px;
+    }
+
+    /* 无结果提示 */
+    .no-result {
+      background: white;
+      border-radius: 16px;
+      padding: 40px;
+      text-align: center;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+      display: none;
+    }
+
+    .no-result.show {
+      display: block;
+    }
+
+    .no-result-icon {
+      font-size: 60px;
+      margin-bottom: 20px;
+    }
+
+    .no-result-title {
+      font-size: 20px;
+      color: #333;
+      margin-bottom: 10px;
+    }
+
+    .no-result-desc {
+      color: #888;
+    }
+
+    /* 提示区域 */
+    .tips-section {
+      background: white;
+      border-radius: 16px;
+      padding: 25px;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+      margin-top: 20px;
+    }
+
+    .tips-title {
+      font-size: 16px;
+      font-weight: 600;
+      color: #333;
+      margin-bottom: 15px;
+    }
+
+    .tips-list {
+      color: #666;
+      font-size: 14px;
+      line-height: 2;
+    }
+
+    .tips-list li {
+      list-style: none;
+      padding-left: 20px;
+      position: relative;
+    }
+
+    .tips-list li::before {
+      content: "•";
+      position: absolute;
+      left: 0;
+      color: #4A90D9;
+    }
+
+    /* 页脚 */
+    .footer {
+      text-align: center;
+      padding: 30px;
+      color: #888;
+      font-size: 13px;
+    }
+
+    /* 响应式设计 */
+    @media (max-width: 768px) {
+      .header {
+        padding: 20px 15px 30px;
+      }
+
+      .header-title {
+        font-size: 20px;
+      }
+
+      .search-input {
+        padding: 12px 15px;
+        font-size: 15px;
+      }
+
+      .search-btn {
+        padding: 12px 20px;
+        font-size: 15px;
+      }
+
+      .word-title {
+        font-size: 26px;
+      }
+
+      .card-body {
+        padding: 15px 20px;
+      }
+
+      .freq-stats {
+        flex-direction: column;
+        gap: 15px;
+      }
+    }
+
+    /* 加载动画 */
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    .loading-spinner {
+      animation: spin 1s linear infinite;
+    }
+
+    /* 音频播放动画 */
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.1); }
+    }
+
+    .playing {
+      animation: pulse 0.5s ease-in-out;
+    }
+
+    /* 收藏动画 */
+    @keyframes heartBeat {
+      0% { transform: scale(1); }
+      25% { transform: scale(1.3); }
+      50% { transform: scale(1); }
+      75% { transform: scale(1.3); }
+      100% { transform: scale(1); }
+    }
+
+    .heart-beat {
+      animation: heartBeat 0.6s ease-in-out;
+    }
+
+    /* 隐藏元素 */
+    .hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+  <!-- 头部区域 -->
+  <header class="header">
+    <h1 class="header-title">智能查词词典</h1>
+    <div class="search-container">
+      <div class="search-box">
+        <input type="text" class="search-input" id="searchInput" placeholder="输入英文单词或中文释义..." autocomplete="off">
+        <button class="search-btn" id="searchBtn">查询</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 主内容区域 -->
+  <main class="main-content">
+    <!-- 加载区域 -->
+    <section class="loading-section" id="loadingSection">
+      <div class="loading-icon" id="loadingIcon">📚</div>
+      <h2 class="loading-title" id="loadingTitle">词典数据未加载</h2>
+      <p class="loading-desc" id="loadingDesc">
+        为保证首次加载速度，词典数据需要手动加载。<br>
+        点击下方按钮开始加载词典数据（约 15 个分块）。
+      </p>
+      <button class="load-btn" id="loadBtn">加载词典数据</button>
+      <div class="load-progress" id="loadProgress">
+        <div class="progress-bar">
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+        <p class="progress-text" id="progressText">准备加载...</p>
+      </div>
+      <div class="dict-status" id="dictStatus">
+        <span class="dict-status-text">✓ 词典加载完成，共 770,611 个词条</span>
+      </div>
+    </section>
+
+    <!-- 搜索结果统计 -->
+    <div class="search-stats" id="searchStats">
+      <span class="stats-text" id="statsText"></span>
+      <div class="cn-preview-list" id="cnPreviewList"></div>
+    </div>
+
+    <!-- 无结果提示 -->
+    <div class="no-result" id="noResult">
+      <div class="no-result-icon">🔍</div>
+      <h2 class="no-result-title">未找到相关结果</h2>
+      <p class="no-result-desc">请尝试其他关键词，或检查拼写是否正确</p>
+    </div>
+
+    <!-- 单词卡片 -->
+    <article class="word-card" id="wordCard">
+      <!-- 头部 -->
+      <div class="card-header">
+        <div class="word-main">
+          <h2 class="word-title" id="wordTitle"></h2>
+          <div class="word-actions">
+            <button class="action-btn" id="playAudioBtn" title="发音">🔊</button>
+            <button class="action-btn" id="favoriteBtn" title="收藏">❤️</button>
+          </div>
+        </div>
+        <div class="phonetic-area">
+          <span class="phonetic" id="wordPhonetic"></span>
+          <div class="accent-switch">
+            <button class="accent-btn active" data-accent="us">美</button>
+            <button class="accent-btn" data-accent="uk">英</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 内容 -->
+      <div class="card-body">
+        <!-- 标签 -->
+        <div class="tags-area" id="tagsArea"></div>
+
+        <!-- 释义 -->
+        <div class="definition-area" id="definitionArea">
+          <span class="pos-tag" id="posTag"></span>
+          <div class="cn-definition" id="cnDefinition"></div>
+          <div class="en-definition" id="enDefinition"></div>
+        </div>
+
+        <!-- 变形 -->
+        <div class="exchange-area hidden" id="exchangeArea">
+          <div class="section-title">时态/复数/变形</div>
+          <div class="exchange-content" id="exchangeContent"></div>
+        </div>
+
+        <!-- 例句 -->
+        <div class="examples-area hidden" id="examplesArea">
+          <div class="section-title">例句</div>
+          <div id="examplesContent"></div>
+        </div>
+
+        <!-- 近义词 -->
+        <div class="synonyms-area hidden" id="synonymsArea">
+          <div class="section-title">近义词</div>
+          <div class="word-list" id="synonymsContent"></div>
+        </div>
+
+        <!-- 反义词 -->
+        <div class="antonyms-area hidden" id="antonymsArea">
+          <div class="section-title">反义词</div>
+          <div class="word-list" id="antonymsContent"></div>
+        </div>
+
+        <!-- 词根词缀 -->
+        <div class="roots-area hidden" id="rootsArea">
+          <div class="section-title">词根词缀</div>
+          <div id="rootsContent"></div>
+        </div>
+
+        <!-- 词频 -->
+        <div class="freq-area" id="freqArea">
+          <div class="section-title">词频信息</div>
+          <div class="freq-stats">
+            <div class="freq-item">
+              <div class="freq-value" id="bncRank">-</div>
+              <div class="freq-label">BNC 排名</div>
+            </div>
+            <div class="freq-item">
+              <div class="freq-value" id="frqRank">-</div>
+              <div class="freq-label">词频排名</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <!-- 使用提示 -->
+    <section class="tips-section" id="tipsSection">
+      <h3 class="tips-title">使用提示</h3>
+      <ul class="tips-list">
+        <li>输入英文单词进行精确查询，如：beautiful、give up</li>
+        <li>输入中文进行模糊搜索，如：美丽、优秀的</li>
+        <li>支持短语查询，如：apple of my eye</li>
+        <li>点击近义词/反义词可直接跳转查询</li>
+        <li>点击发音按钮可听标准发音</li>
+      </ul>
+    </section>
+  </main>
+
+  <!-- 页脚 -->
+  <footer class="footer">
+    <p>智能查词词典 · 数据来源：ECDict</p>
+  </footer>
+
+  <script>
+    // ==================== 全局状态 ====================
+    const AppState = {
+      dictLoaded: false,
+      chunks: {},
+      index: null,
+      totalWords: 0,
+      loadedChunks: 0,
+      currentAccent: 'us',
+      currentWord: null,
+      favorites: JSON.parse(localStorage.getItem('dictFavorites') || '[]')
+    };
+
+    // ==================== DOM 元素 ====================
+    const elements = {
+      searchInput: document.getElementById('searchInput'),
+      searchBtn: document.getElementById('searchBtn'),
+      loadBtn: document.getElementById('loadBtn'),
+      loadProgress: document.getElementById('loadProgress'),
+      progressFill: document.getElementById('progressFill'),
+      progressText: document.getElementById('progressText'),
+      loadingSection: document.getElementById('loadingSection'),
+      loadingTitle: document.getElementById('loadingTitle'),
+      loadingIcon: document.getElementById('loadingIcon'),
+      dictStatus: document.getElementById('dictStatus'),
+      searchStats: document.getElementById('searchStats'),
+      statsText: document.getElementById('statsText'),
+      cnPreviewList: document.getElementById('cnPreviewList'),
+      wordCard: document.getElementById('wordCard'),
+      noResult: document.getElementById('noResult'),
+      tipsSection: document.getElementById('tipsSection'),
+      wordTitle: document.getElementById('wordTitle'),
+      wordPhonetic: document.getElementById('wordPhonetic'),
+      playAudioBtn: document.getElementById('playAudioBtn'),
+      favoriteBtn: document.getElementById('favoriteBtn'),
+      tagsArea: document.getElementById('tagsArea'),
+      posTag: document.getElementById('posTag'),
+      cnDefinition: document.getElementById('cnDefinition'),
+      enDefinition: document.getElementById('enDefinition'),
+      definitionArea: document.getElementById('definitionArea'),
+      exchangeArea: document.getElementById('exchangeArea'),
+      exchangeContent: document.getElementById('exchangeContent'),
+      examplesArea: document.getElementById('examplesArea'),
+      examplesContent: document.getElementById('examplesContent'),
+      synonymsArea: document.getElementById('synonymsArea'),
+      synonymsContent: document.getElementById('synonymsContent'),
+      antonymsArea: document.getElementById('antonymsArea'),
+      antonymsContent: document.getElementById('antonymsContent'),
+      rootsArea: document.getElementById('rootsArea'),
+      rootsContent: document.getElementById('rootsContent'),
+      freqArea: document.getElementById('freqArea'),
+      bncRank: document.getElementById('bncRank'),
+      frqRank: document.getElementById('frqRank')
+    };
+
+    // ==================== 初始化 ====================
+    function init() {
+      bindEvents();
+      checkChunksExist();
+    }
+
+    function bindEvents() {
+      elements.searchBtn.addEventListener('click', handleSearch);
+      elements.searchInput.addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') handleSearch();
+      });
+      elements.loadBtn.addEventListener('click', loadDictionary);
+      elements.playAudioBtn.addEventListener('click', playAudio);
+      elements.favoriteBtn.addEventListener('click', toggleFavorite);
+
+      document.querySelectorAll('.accent-btn').forEach(btn => {
+        btn.addEventListener('click', () => switchAccent(btn.dataset.accent));
+      });
+    }
+
+    // ==================== 检查词典分块 ====================
+    async function checkChunksExist() {
+      try {
+        const response = await fetch('./chunks/dict-index.js', { method: 'HEAD' });
+        if (response.ok) {
+          // 索引文件存在，可能已经加载过数据
+          const savedState = sessionStorage.getItem('dictState');
+          if (savedState) {
+            const state = JSON.parse(savedState);
+            if (state.loaded && state.totalWords > 0) {
+              AppState.dictLoaded = true;
+              AppState.totalWords = state.totalWords;
+              AppState.index = state.index;
+              elements.loadingTitle.textContent = '词典数据已就绪';
+              elements.loadBtn.textContent = '已加载';
+              elements.loadBtn.disabled = true;
+              elements.dictStatus.classList.add('ready');
+              elements.dictStatus.querySelector('.dict-status-text').textContent =
+                `✓ 词典就绪，共 ${AppState.totalWords.toLocaleString()} 个词条`;
+            }
+          }
+        }
+      } catch (e) {
+        // 索引文件不存在
+        console.log('词典分块不存在，需要用户手动下载');
+      }
+    }
+
+    // ==================== 加载词典 ====================
+    async function loadDictionary() {
+      elements.loadBtn.disabled = true;
+      elements.loadBtn.textContent = '加载中...';
+      elements.loadProgress.style.display = 'block';
+      elements.loadingIcon.textContent = '⏳';
+      elements.loadingIcon.classList.add('loading-spinner');
+
+      try {
+        // 加载索引
+        await loadScript('./chunks/dict-index.js');
+        AppState.index = window.dictIndex;
+        AppState.totalWords = window.dictIndex.length;
+
+        // 更新进度
+        updateProgress(10, '索引加载完成');
+
+        // 加载分块
+        const totalChunks = 15;
+        for (let i = 0; i < totalChunks; i++) {
+          try {
+            await loadScript(`./chunks/dict_${i}.js`);
+            AppState.chunks[i] = window[`ECDictChunk${i}`];
+            AppState.loadedChunks++;
+          } catch (e) {
+            console.warn(`分块 ${i} 加载失败，可能不存在`);
+          }
+          const progress = 10 + Math.round((i + 1) / totalChunks * 85);
+          updateProgress(progress, `已加载 ${i + 1}/${totalChunks} 个分块`);
+        }
+
+        // 完成
+        updateProgress(100, '词典加载完成！');
+        AppState.dictLoaded = true;
+
+        // 保存状态到 sessionStorage
+        sessionStorage.setItem('dictState', JSON.stringify({
+          loaded: true,
+          totalWords: AppState.totalWords,
+          index: AppState.index.slice(0, 100) // 只保存前100个用于快速检查
+        }));
+
+        elements.loadingIcon.textContent = '✅';
+        elements.loadingIcon.classList.remove('loading-spinner');
+        elements.loadingTitle.textContent = '词典加载完成！';
+        elements.loadBtn.textContent = '已加载';
+        elements.dictStatus.classList.add('ready');
+        elements.dictStatus.querySelector('.dict-status-text').textContent =
+          `✓ 词典加载完成，共 ${AppState.totalWords.toLocaleString()} 个词条`;
+
+      } catch (e) {
+        console.error('加载词典失败:', e);
+        elements.loadingIcon.textContent = '❌';
+        elements.loadingIcon.classList.remove('loading-spinner');
+        elements.loadingTitle.textContent = '加载失败';
+        elements.loadingDesc.innerHTML = `
+          加载词典数据失败。<br>
+          请确保已将词典文件下载到 <code>chunks/</code> 目录。<br>
+          <small style="color:#888;margin-top:10px;display:block;">
+            可使用配套工具下载词典分块文件
+          </small>
+        `;
+        elements.loadBtn.disabled = false;
+        elements.loadBtn.textContent = '重试';
+      }
+    }
+
+    function loadScript(src) {
+      return new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = src;
+        script.onload = resolve;
+        script.onerror = reject;
+        document.head.appendChild(script);
+      });
+    }
+
+    function updateProgress(percent, text) {
+      elements.progressFill.style.width = `${percent}%`;
+      elements.progressText.textContent = text;
+    }
+
+    // ==================== 搜索逻辑 ====================
+    function handleSearch() {
+      const query = elements.searchInput.value.trim();
+      if (!query) return;
+
+      if (!AppState.dictLoaded) {
+        alert('请先加载词典数据');
+        return;
+      }
+
+      // 隐藏之前的显示
+      elements.wordCard.classList.remove('show');
+      elements.noResult.classList.remove('show');
+      elements.searchStats.classList.remove('show');
+
+      // 判断查询类型
+      const isChinese = /[\u4e00-\u9fa5]/.test(query);
+
+      if (isChinese) {
+        searchChinese(query);
+      } else {
+        searchEnglish(query);
+      }
+    }
+
+    function searchEnglish(query) {
+      const queryLower = query.toLowerCase();
+
+      // 使用索引快速查找
+      let result = null;
+      if (AppState.index) {
+        // 尝试精确匹配
+        result = AppState.index.find(item => item.w === queryLower);
+      }
+
+      // 如果索引中没找到，尝试遍历分块
+      if (!result) {
+        outer:
+        for (const chunkId in AppState.chunks) {
+          const chunk = AppState.chunks[chunkId];
+          for (const item of chunk) {
+            if (item.w === queryLower) {
+              result = item;
+              break outer;
+            }
+          }
+        }
+      }
+
+      if (result) {
+        displayWord(result);
+      } else {
+        showNoResult();
+      }
+    }
+
+    function searchChinese(query) {
+      const matches = [];
+      const queryLower = query.toLowerCase();
+
+      // 遍历所有已加载的分块
+      for (const chunkId in AppState.chunks) {
+        const chunk = AppState.chunks[chunkId];
+        for (const item of chunk) {
+          if (item.cn_def && item.cn_def.toLowerCase().includes(queryLower)) {
+            matches.push(item);
+            if (matches.length >= 20) break;
+          }
+        }
+        if (matches.length >= 20) break;
+      }
+
+      if (matches.length > 0) {
+        displayChineseResults(query, matches);
+      } else {
+        showNoResult();
+      }
+    }
+
+    function displayChineseResults(query, matches) {
+      elements.searchStats.classList.add('show');
+      elements.statsText.innerHTML = `在 <span class="stats-count">${AppState.totalWords.toLocaleString()}</span> 个词条中找到 <span class="stats-count">${matches.length}</span> 条匹配`;
+
+      // 显示预览列表
+      elements.cnPreviewList.innerHTML = '';
+
+      const displayCount = Math.min(3, matches.length);
+      for (let i = 0; i < displayCount; i++) {
+        const item = matches[i];
+        const div = document.createElement('div');
+        div.className = 'cn-preview-item';
+        div.innerHTML = `
+          <span class="cn-preview-word">${item.w}</span>
+          <span class="cn-preview-phonetic">${item.p || ''}</span>
+          <div class="cn-preview-def">${item.cn_def}</div>
+        `;
+        div.addEventListener('click', () => {
+          elements.searchInput.value = item.w;
+          displayWord(item);
+        });
+        elements.cnPreviewList.appendChild(div);
+      }
+
+      if (matches.length > 3) {
+        const moreDiv = document.createElement('div');
+        moreDiv.className = 'view-more-btn';
+        moreDiv.textContent = `查看全部 ${matches.length} 条结果...`;
+        moreDiv.addEventListener('click', () => showAllResults(matches));
+        elements.cnPreviewList.appendChild(moreDiv);
+      }
+
+      // 默认显示第一个结果
+      if (matches.length > 0) {
+        displayWord(matches[0]);
+      }
+    }
+
+    function showAllResults(matches) {
+      // 简化版本：依次显示（实际可以做成弹窗或分页）
+      displayWord(matches[0]);
+    }
+
+    // ==================== 显示单词卡片 ====================
+    function displayWord(word) {
+      AppState.currentWord = word;
+
+      // 基本信息
+      elements.wordTitle.textContent = word.w || '';
+      elements.wordPhonetic.textContent = word.p || '';
+
+      // 更新收藏状态
+      updateFavoriteStatus();
+
+      // 标签
+      elements.tagsArea.innerHTML = '';
+      if (word.tags && word.tags.length > 0) {
+        word.tags.forEach(tag => {
+          const span = document.createElement('span');
+          span.className = `tag ${getTagClass(tag)}`;
+          span.textContent = tag;
+          elements.tagsArea.appendChild(span);
+        });
+      }
+
+      // 词性 + 释义
+      elements.posTag.textContent = (word.pos && word.pos[0]) || '词';
+      elements.posTag.style.display = word.pos ? 'inline-block' : 'none';
+      elements.cnDefinition.textContent = word.cn_def || '';
+      elements.cnDefinition.style.display = word.cn_def ? 'block' : 'none';
+
+      if (word.en_def) {
+        elements.enDefinition.textContent = word.en_def;
+        elements.enDefinition.style.display = 'block';
+      } else {
+        elements.enDefinition.style.display = 'none';
+      }
+
+      // 变形
+      if (word.exchange) {
+        elements.exchangeArea.classList.remove('hidden');
+        elements.exchangeContent.innerHTML = formatExchange(word.exchange);
+      } else {
+        elements.exchangeArea.classList.add('hidden');
+      }
+
+      // 例句
+      if (word.examples && word.examples.length > 0) {
+        elements.examplesArea.classList.remove('hidden');
+        elements.examplesContent.innerHTML = '';
+        word.examples.forEach(ex => {
+          const div = document.createElement('div');
+          div.className = 'example-item';
+          div.innerHTML = `
+            <div class="example-en">${ex.en}</div>
+            <div class="example-cn">${ex.cn}</div>
+          `;
+          elements.examplesContent.appendChild(div);
+        });
+      } else {
+        elements.examplesArea.classList.add('hidden');
+      }
+
+      // 近义词
+      if (word.synonyms && word.synonyms.length > 0) {
+        elements.synonymsArea.classList.remove('hidden');
+        elements.synonymsContent.innerHTML = '';
+        word.synonyms.forEach(syn => {
+          const span = document.createElement('span');
+          span.className = 'word-chip';
+          span.innerHTML = `${syn.w}<span class="chip-cn">（${syn.cn}）</span>`;
+          span.addEventListener('click', () => {
+            elements.searchInput.value = syn.w;
+            searchEnglish(syn.w);
+          });
+          elements.synonymsContent.appendChild(span);
+        });
+      } else {
+        elements.synonymsArea.classList.add('hidden');
+      }
+
+      // 反义词
+      if (word.antonyms && word.antonyms.length > 0) {
+        elements.antonymsArea.classList.remove('hidden');
+        elements.antonymsContent.innerHTML = '';
+        word.antonyms.forEach(ant => {
+          const span = document.createElement('span');
+          span.className = 'word-chip';
+          span.innerHTML = `${ant.w}<span class="chip-cn">（${ant.cn}）</span>`;
+          span.addEventListener('click', () => {
+            elements.searchInput.value = ant.w;
+            searchEnglish(ant.w);
+          });
+          elements.antonymsContent.appendChild(span);
+        });
+      } else {
+        elements.antonymsArea.classList.add('hidden');
+      }
+
+      // 词根词缀
+      if (word.word_roots && word.word_roots.length > 0) {
+        elements.rootsArea.classList.remove('hidden');
+        elements.rootsContent.innerHTML = '';
+        word.word_roots.forEach(root => {
+          const div = document.createElement('div');
+          div.className = 'root-item';
+          div.innerHTML = `
+            <span class="root-word">${root.r}</span>
+            <span class="root-meaning">${root.cn}</span>
+          `;
+          elements.rootsContent.appendChild(div);
+        });
+      } else {
+        elements.rootsArea.classList.add('hidden');
+      }
+
+      // 词频
+      if (word.bnc || word.frq) {
+        elements.freqArea.style.display = 'block';
+        elements.bncRank.textContent = word.bnc ? word.bnc.toLocaleString() : '-';
+        elements.frqRank.textContent = word.frq ? word.frq.toLocaleString() : '-';
+      } else {
+        elements.freqArea.style.display = 'none';
+      }
+
+      // 显示卡片
+      elements.wordCard.classList.add('show');
+      elements.searchStats.classList.remove('show');
+      elements.noResult.classList.remove('show');
+    }
+
+    function formatExchange(exchange) {
+      const parts = [];
+      const mappings = {
+        '复数': ['复数：', 'p：'],
+        '过去式': ['过去式：', 'd：'],
+        '过去分词': ['过去分词：', 'ed：'],
+        '现在分词': ['现在分词：', 'ing：'],
+        '第三人称单数': ['第三人称单数：', '3：'],
+        '比较级': ['比较级：', '比较：'],
+        '最高级': ['最高级：', '最高：']
+      };
+
+      for (const key in mappings) {
+        const patterns = mappings[key];
+        for (const pattern of patterns) {
+          if (exchange.includes(pattern)) {
+            const value = exchange.split(pattern)[1]?.split('；')[0] || '';
+            if (value) {
+              parts.push(`<span class="exchange-item"><span class="exchange-label">${key}：</span>${value}</span>`);
+            }
+            break;
+          }
+        }
+      }
+
+      return parts.length > 0 ? parts.join('') : exchange;
+    }
+
+    function getTagClass(tag) {
+      const tagMap = {
+        '高频词': 'tag-highfreq',
+        '核心词汇': 'tag-core',
+        'CET4': 'tag-exam',
+        'CET6': 'tag-exam',
+        'TEM4': 'tag-exam',
+        'TEM8': 'tag-exam',
+        'IELTS': 'tag-exam',
+        'TOEFL': 'tag-exam',
+        'GRE': 'tag-exam',
+        '考研': 'tag-exam'
+      };
+      return tagMap[tag] || 'tag-default';
+    }
+
+    function showNoResult() {
+      elements.wordCard.classList.remove('show');
+      elements.searchStats.classList.remove('show');
+      elements.noResult.classList.add('show');
+    }
+
+    // ==================== 音频播放 ====================
+    function playAudio() {
+      if (!AppState.currentWord) return;
+
+      const word = AppState.currentWord.w;
+      const accent = AppState.currentAccent;
+      const url = `https://dict.youdao.com/dictvoice?audio=${encodeURIComponent(word)}&type=${accent === 'us' ? 1 : 2}`;
+
+      elements.playAudioBtn.classList.add('playing');
+
+      const audio = new Audio(url);
+      audio.play().catch(e => {
+        console.log('音频播放失败:', e);
+        // 尝试使用 Google TTS
+        const googleUrl = `https://translate.google.com/translate_tts?ie=UTF-8&q=${encodeURIComponent(word)}&tl=en-US&client=tw-ob`;
+        const googleAudio = new Audio(googleUrl);
+        googleAudio.play().catch(err => {
+          console.log('Google TTS 也失败:', err);
+        });
+      });
+
+      audio.onended = () => {
+        elements.playAudioBtn.classList.remove('playing');
+      };
+    }
+
+    function switchAccent(accent) {
+      AppState.currentAccent = accent;
+      document.querySelectorAll('.accent-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.accent === accent);
+      });
+    }
+
+    // ==================== 收藏功能 ====================
+    function toggleFavorite() {
+      if (!AppState.currentWord) return;
+
+      const word = AppState.currentWord.w;
+      const index = AppState.favorites.indexOf(word);
+
+      if (index > -1) {
+        AppState.favorites.splice(index, 1);
+      } else {
+        AppState.favorites.push(word);
+      }
+
+      localStorage.setItem('dictFavorites', JSON.stringify(AppState.favorites));
+      updateFavoriteStatus();
+
+      elements.favoriteBtn.classList.add('heart-beat');
+      setTimeout(() => {
+        elements.favoriteBtn.classList.remove('heart-beat');
+      }, 600);
+    }
+
+    function updateFavoriteStatus() {
+      if (!AppState.currentWord) return;
+      const isFavorited = AppState.favorites.includes(AppState.currentWord.w);
+      elements.favoriteBtn.classList.toggle('favorited', isFavorited);
+    }
+
+    // 启动应用
+    init();
+  </script>
+</body>
+</html>
